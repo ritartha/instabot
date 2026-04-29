@@ -1,0 +1,495 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>InstaRelay · Dashboard</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f;
+    --surface: #111118;
+    --surface2: #18181f;
+    --border: #2a2a35;
+    --accent: #e1306c;
+    --accent2: #5865f2;
+    --text: #e8e8f0;
+    --muted: #6b6b80;
+    --success: #23d18b;
+    --warn: #f5a623;
+    --fail: #ff5555;
+    --mono: 'DM Mono', monospace;
+    --sans: 'Syne', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    min-height: 100vh;
+    line-height: 1.6;
+  }
+
+  /* noise overlay */
+  body::before {
+    content: '';
+    position: fixed; inset: 0;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+    pointer-events: none; z-index: 0; opacity: 0.4;
+  }
+
+  .layout { display: grid; grid-template-columns: 240px 1fr; min-height: 100vh; position: relative; z-index: 1; }
+
+  /* SIDEBAR */
+  .sidebar {
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    padding: 2rem 0;
+    display: flex; flex-direction: column;
+    position: sticky; top: 0; height: 100vh;
+  }
+
+  .logo {
+    padding: 0 1.5rem 2rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .logo-mark {
+    font-family: var(--sans);
+    font-size: 1.3rem;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 0.5rem;
+  }
+  .logo-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); display: inline-block; }
+
+  .nav { padding: 1.5rem 0; flex: 1; }
+  .nav a {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.6rem 1.5rem;
+    color: var(--muted);
+    text-decoration: none;
+    font-size: 0.85rem;
+    font-weight: 600;
+    letter-spacing: 0.03em;
+    transition: color 0.15s, background 0.15s;
+  }
+  .nav a:hover, .nav a.active { color: var(--text); background: var(--surface2); }
+  .nav a svg { flex-shrink: 0; }
+
+  .bot-status {
+    margin: 0 1rem 1rem;
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    border: 1px solid var(--border);
+    font-size: 0.8rem;
+    font-family: var(--mono);
+  }
+  .bot-status.on { border-color: var(--success); background: rgba(35,209,139,.06); }
+  .bot-status.off { border-color: var(--fail); background: rgba(255,85,85,.06); }
+  .status-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-right: 6px; }
+  .status-dot.on { background: var(--success); box-shadow: 0 0 6px var(--success); }
+  .status-dot.off { background: var(--fail); }
+
+  /* MAIN */
+  .main { padding: 2.5rem; overflow-y: auto; }
+
+  .page-header {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    margin-bottom: 2.5rem;
+    padding-bottom: 1.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .page-title { font-size: 1.8rem; font-weight: 800; letter-spacing: -0.03em; }
+  .page-subtitle { color: var(--muted); font-size: 0.85rem; margin-top: 0.25rem; font-family: var(--mono); }
+
+  /* STATS ROW */
+  .stats-row { display: grid; grid-template-columns: repeat(5, 1fr); gap: 1rem; margin-bottom: 2.5rem; }
+  .stat-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 1.25rem;
+    transition: border-color 0.2s;
+  }
+  .stat-card:hover { border-color: var(--accent); }
+  .stat-value { font-size: 2rem; font-weight: 800; letter-spacing: -0.04em; line-height: 1; }
+  .stat-label { font-size: 0.72rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.08em; margin-top: 0.4rem; font-family: var(--mono); }
+
+  /* SECTIONS */
+  .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem; }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+  .panel-header {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+  }
+  .panel-title { font-size: 0.8rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.08em; color: var(--muted); }
+
+  /* BUTTONS */
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.45rem 0.9rem;
+    border-radius: 6px;
+    border: 1px solid transparent;
+    font-size: 0.78rem; font-weight: 700;
+    font-family: var(--sans);
+    cursor: pointer; text-decoration: none;
+    transition: all 0.15s;
+    letter-spacing: 0.02em;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.1); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+  .btn-discord { background: var(--accent2); color: #fff; }
+  .btn-discord:hover { filter: brightness(1.1); }
+  .btn-danger { background: transparent; color: var(--fail); border-color: rgba(255,85,85,.3); }
+  .btn-danger:hover { background: rgba(255,85,85,.1); }
+  .btn-sm { padding: 0.3rem 0.65rem; font-size: 0.72rem; }
+
+  /* ACCOUNT LIST */
+  .account-item {
+    padding: 1rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+    display: flex; justify-content: space-between; align-items: center;
+    transition: background 0.15s;
+  }
+  .account-item:last-child { border-bottom: none; }
+  .account-item:hover { background: var(--surface2); }
+  .account-name { font-weight: 700; font-size: 0.9rem; }
+  .account-meta { font-size: 0.75rem; color: var(--muted); font-family: var(--mono); margin-top: 0.2rem; }
+  .account-actions { display: flex; gap: 0.4rem; align-items: center; }
+
+  .badge {
+    display: inline-flex; align-items: center;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.05em;
+    font-family: var(--mono);
+  }
+  .badge-on { background: rgba(35,209,139,.15); color: var(--success); }
+  .badge-off { background: rgba(255,85,85,.12); color: var(--fail); }
+
+  /* LOG TABLE */
+  .log-table { width: 100%; border-collapse: collapse; font-size: 0.8rem; }
+  .log-table th {
+    padding: 0.6rem 1rem;
+    text-align: left;
+    font-family: var(--mono);
+    font-size: 0.7rem;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    border-bottom: 1px solid var(--border);
+  }
+  .log-table td { padding: 0.65rem 1rem; border-bottom: 1px solid rgba(42,42,53,.6); font-family: var(--mono); }
+  .log-table tr:last-child td { border-bottom: none; }
+  .log-table tr:hover td { background: var(--surface2); }
+
+  .status-pill {
+    padding: 0.15rem 0.55rem;
+    border-radius: 4px;
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+  .status-sent { background: rgba(35,209,139,.15); color: var(--success); }
+  .status-failed { background: rgba(255,85,85,.15); color: var(--fail); }
+  .status-pending { background: rgba(245,166,35,.15); color: var(--warn); }
+  .status-skipped { background: rgba(107,107,128,.15); color: var(--muted); }
+
+  /* MESSAGES */
+  .messages { margin-bottom: 1.5rem; }
+  .message {
+    padding: 0.75rem 1rem;
+    border-radius: 8px;
+    font-size: 0.85rem;
+    margin-bottom: 0.5rem;
+    border-left: 3px solid;
+  }
+  .message.success { background: rgba(35,209,139,.1); border-color: var(--success); }
+  .message.error { background: rgba(255,85,85,.1); border-color: var(--fail); }
+  .message.warning { background: rgba(245,166,35,.1); border-color: var(--warn); }
+
+  /* EMPTY STATES */
+  .empty { padding: 2.5rem; text-align: center; color: var(--muted); font-size: 0.85rem; }
+
+  /* TOGGLE SWITCH */
+  .toggle-form { display: inline; }
+  .toggle-btn {
+    background: none; border: none; cursor: pointer;
+    font-family: var(--sans); font-size: 0.78rem; font-weight: 700;
+    letter-spacing: 0.02em;
+    padding: 0.3rem 0.65rem; border-radius: 6px;
+  }
+
+  /* LOG REFRESH */
+  .log-controls { display: flex; gap: 0.5rem; align-items: center; }
+  .live-indicator { display: flex; align-items: center; gap: 0.4rem; font-size: 0.72rem; font-family: var(--mono); color: var(--muted); }
+  .pulse { width: 6px; height: 6px; border-radius: 50%; background: var(--success); animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{opacity:1} 50%{opacity:.3} }
+
+  @media (max-width: 1100px) {
+    .stats-row { grid-template-columns: repeat(3, 1fr); }
+    .grid-2 { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 768px) {
+    .layout { grid-template-columns: 1fr; }
+    .sidebar { height: auto; position: relative; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+<div class="layout">
+
+  <!-- SIDEBAR -->
+  <aside class="sidebar">
+    <div class="logo">
+      <div class="logo-mark">
+        <span class="logo-dot"></span>
+        InstaRelay
+      </div>
+    </div>
+
+    <nav class="nav">
+      <a href="{% url 'instabot:dashboard' %}" class="active">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/></svg>
+        Dashboard
+      </a>
+      <a href="{% url 'instabot:account_add' %}">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><line x1="12" y1="8" x2="12" y2="16"/><line x1="8" y1="12" x2="16" y2="12"/></svg>
+        Add Account
+      </a>
+      <a href="{% url 'instabot:channel_add' %}">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+        Add Channel
+      </a>
+      <a href="{% url 'instabot:settings_edit' %}">
+        <svg width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        Settings
+      </a>
+    </nav>
+
+    <div class="bot-status {% if settings.bot_enabled %}on{% else %}off{% endif %}">
+      <span class="status-dot {% if settings.bot_enabled %}on{% else %}off{% endif %}"></span>
+      Bot is {% if settings.bot_enabled %}RUNNING{% else %}PAUSED{% endif %}<br>
+      <span style="color:var(--muted)">Poll every {{ settings.poll_interval_minutes }}m</span>
+    </div>
+
+    <div style="padding: 0 1rem 1rem;">
+      <form method="post" action="{% url 'instabot:bot_toggle' %}">
+        {% csrf_token %}
+        <button type="submit" class="btn {% if settings.bot_enabled %}btn-danger{% else %}btn-primary{% endif %}" style="width:100%; justify-content:center;">
+          {% if settings.bot_enabled %}⏸ Pause Bot{% else %}▶ Start Bot{% endif %}
+        </button>
+      </form>
+    </div>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <main class="main">
+    <div class="page-header">
+      <div>
+        <h1 class="page-title">Dashboard</h1>
+        <p class="page-subtitle">Instagram → Discord relay manager</p>
+      </div>
+      <div style="display:flex;gap:.5rem;">
+        <a href="{% url 'instabot:account_add' %}" class="btn btn-primary">+ Track Account</a>
+        <a href="{% url 'instabot:channel_add' %}" class="btn btn-discord">+ Discord Channel</a>
+      </div>
+    </div>
+
+    {% if messages %}
+    <div class="messages">
+      {% for message in messages %}
+      <div class="message {{ message.tags }}">{{ message }}</div>
+      {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- STATS -->
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-value">{{ stats.total_accounts }}</div>
+        <div class="stat-label">Tracked Accounts</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--success)">{{ stats.active_accounts }}</div>
+        <div class="stat-label">Active</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--accent2)">{{ stats.total_channels }}</div>
+        <div class="stat-label">Discord Channels</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--success)">{{ stats.posts_sent }}</div>
+        <div class="stat-label">Posts Relayed</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-value" style="color:var(--fail)">{{ stats.posts_failed }}</div>
+        <div class="stat-label">Failed</div>
+      </div>
+    </div>
+
+    <!-- ACCOUNTS + CHANNELS -->
+    <div class="grid-2">
+
+      <!-- Accounts -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Tracked Accounts</span>
+          <a href="{% url 'instabot:account_add' %}" class="btn btn-ghost btn-sm">+ Add</a>
+        </div>
+        {% if accounts %}
+          {% for account in accounts %}
+          <div class="account-item">
+            <div>
+              <div class="account-name">
+                @{{ account.username }}
+                <span class="badge {% if account.is_enabled %}badge-on{% else %}badge-off{% endif %}" style="margin-left:.4rem">
+                  {% if account.is_enabled %}ON{% else %}OFF{% endif %}
+                </span>
+              </div>
+              <div class="account-meta">
+                {% if account.last_checked_at %}Last checked {{ account.last_checked_at|timesince }} ago{% else %}Never checked{% endif %}
+                · {{ account.discord_channels.count }} channel(s)
+              </div>
+            </div>
+            <div class="account-actions">
+              <form method="post" action="{% url 'instabot:account_check_now' account.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm" title="Check now">↺</button>
+              </form>
+              <a href="{% url 'instabot:account_edit' account.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+              <form method="post" action="{% url 'instabot:account_toggle' account.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-ghost btn-sm">
+                  {% if account.is_enabled %}Pause{% else %}Resume{% endif %}
+                </button>
+              </form>
+              <form method="post" action="{% url 'instabot:account_delete' account.pk %}" onsubmit="return confirm('Remove @{{ account.username }}?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty">No accounts tracked yet.<br>Add one to get started.</div>
+        {% endif %}
+      </div>
+
+      <!-- Discord Channels -->
+      <div class="panel">
+        <div class="panel-header">
+          <span class="panel-title">Discord Channels</span>
+          <a href="{% url 'instabot:channel_add' %}" class="btn btn-ghost btn-sm">+ Add</a>
+        </div>
+        {% if channels %}
+          {% for channel in channels %}
+          <div class="account-item">
+            <div>
+              <div class="account-name">
+                # {{ channel.name }}
+                <span class="badge {% if channel.is_active %}badge-on{% else %}badge-off{% endif %}" style="margin-left:.4rem">
+                  {% if channel.is_active %}Active{% else %}Inactive{% endif %}
+                </span>
+              </div>
+              <div class="account-meta">
+                {{ channel.tracked_accounts.count }} account(s) → this channel
+              </div>
+            </div>
+            <div class="account-actions">
+              <a href="{% url 'instabot:channel_edit' channel.pk %}" class="btn btn-ghost btn-sm">Edit</a>
+              <form method="post" action="{% url 'instabot:channel_delete' channel.pk %}" onsubmit="return confirm('Remove {{ channel.name }}?')">
+                {% csrf_token %}
+                <button type="submit" class="btn btn-danger btn-sm">✕</button>
+              </form>
+            </div>
+          </div>
+          {% endfor %}
+        {% else %}
+          <div class="empty">No Discord channels configured.</div>
+        {% endif %}
+      </div>
+
+    </div>
+
+    <!-- LOG TABLE -->
+    <div class="panel">
+      <div class="panel-header">
+        <span class="panel-title">Post Log</span>
+        <div class="log-controls">
+          <span class="live-indicator"><span class="pulse"></span>Auto-refresh 30s</span>
+          <button class="btn btn-ghost btn-sm" onclick="fetchLogs()">↺ Refresh</button>
+        </div>
+      </div>
+      <div style="overflow-x:auto">
+        <table class="log-table" id="log-table">
+          <thead>
+            <tr>
+              <th>Account</th>
+              <th>Post</th>
+              <th>Channel</th>
+              <th>Status</th>
+              <th>Detected</th>
+              <th>Sent</th>
+            </tr>
+          </thead>
+          <tbody id="log-body">
+            {% for log in recent_logs %}
+            <tr>
+              <td>@{{ log.account.username }}</td>
+              <td><a href="{{ log.post_url }}" target="_blank" style="color:var(--accent);text-decoration:none;">{{ log.shortcode }}</a></td>
+              <td>{% if log.discord_channel %}#{{ log.discord_channel.name }}{% else %}—{% endif %}</td>
+              <td><span class="status-pill status-{{ log.status }}">{{ log.status }}</span></td>
+              <td>{{ log.detected_at|date:"M d H:i" }}</td>
+              <td>{% if log.sent_at %}{{ log.sent_at|date:"M d H:i" }}{% else %}—{% endif %}</td>
+            </tr>
+            {% empty %}
+            <tr><td colspan="6" style="text-align:center;padding:2rem;color:var(--muted)">No posts logged yet.</td></tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<script>
+async function fetchLogs() {
+  try {
+    const res = await fetch("{% url 'instabot:logs_json' %}");
+    const data = await res.json();
+    const tbody = document.getElementById("log-body");
+    if (!data.logs.length) return;
+    tbody.innerHTML = data.logs.map(l => `
+      <tr>
+        <td>@${l.account}</td>
+        <td><a href="${l.post_url}" target="_blank" style="color:var(--accent);text-decoration:none;">${l.shortcode}</a></td>
+        <td>${l.channel}</td>
+        <td><span class="status-pill status-${l.status}">${l.status}</span></td>
+        <td>${l.detected_at}</td>
+        <td>${l.sent_at || '—'}</td>
+      </tr>
+    `).join("");
+  } catch(e) { console.warn("Log refresh failed", e); }
+}
+
+// Auto-refresh every 30 seconds
+setInterval(fetchLogs, 30000);
+</script>
+</body>
+</html>

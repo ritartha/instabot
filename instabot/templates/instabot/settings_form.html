@@ -1,0 +1,246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bot Settings · InstaRelay</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #111118; --surface2: #18181f;
+    --border: #2a2a35; --accent: #e1306c; --accent2: #5865f2;
+    --text: #e8e8f0; --muted: #6b6b80; --fail: #ff5555; --success: #23d18b; --warn: #f5a623;
+    --mono: 'DM Mono', monospace; --sans: 'Syne', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; padding: 3rem 1rem;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+  .back-link {
+    position: relative; z-index: 1; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    color: var(--muted); text-decoration: none; font-size: 0.8rem;
+    font-weight: 600; letter-spacing: 0.03em; margin-bottom: 1.5rem; transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--text); }
+  .card {
+    position: relative; z-index: 1; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px;
+    width: 100%; max-width: 540px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+  }
+  .card-header {
+    padding: 1.75rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .card-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(245,166,35,.1); border: 1px solid rgba(245,166,35,.2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .card-subtitle { font-size: 0.73rem; color: var(--muted); font-family: var(--mono); margin-top: 0.2rem; }
+  .card-body { padding: 1.75rem; display: flex; flex-direction: column; gap: 0; }
+
+  /* Section groups */
+  .section {
+    padding: 1.25rem 0;
+    border-bottom: 1px solid var(--border);
+    display: flex; flex-direction: column; gap: 0.9rem;
+  }
+  .section:last-of-type { border-bottom: none; }
+  .section-title {
+    font-size: 0.68rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.1em; color: var(--muted); font-family: var(--mono);
+  }
+
+  .field { display: flex; flex-direction: column; gap: 0.45rem; }
+  .field-label {
+    font-size: 0.71rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); font-family: var(--mono);
+  }
+
+  input[type=text], input[type=number] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.7rem 1rem; color: var(--text);
+    font-family: var(--mono); font-size: 0.85rem; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input[type=text]:focus, input[type=number]:focus {
+    outline: none; border-color: var(--warn); box-shadow: 0 0 0 3px rgba(245,166,35,.1);
+  }
+
+  /* Number input with interval suffix */
+  .input-suffix-wrap { position: relative; }
+  .input-suffix-wrap input { padding-right: 5.5rem; }
+  .input-suffix {
+    position: absolute; right: 1rem; top: 50%; transform: translateY(-50%);
+    font-size: 0.75rem; color: var(--muted); font-family: var(--mono); pointer-events: none;
+  }
+
+  /* Toggle row */
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1rem; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  .toggle-label { font-size: 0.88rem; font-weight: 600; }
+  .toggle-desc { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); margin-top: 0.1rem; }
+  .switch-wrap { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch-track {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--border); cursor: pointer; transition: background 0.2s;
+  }
+  .switch-wrap input:checked + .switch-track { background: var(--success); }
+  .switch-track::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: transform 0.2s;
+  }
+  .switch-wrap input:checked + .switch-track::after { transform: translateX(18px); }
+
+  /* Warning callout */
+  .callout {
+    display: flex; gap: 0.75rem; padding: 0.9rem 1rem;
+    background: rgba(245,166,35,.06); border: 1px solid rgba(245,166,35,.2);
+    border-radius: 8px;
+  }
+  .callout-icon { font-size: 1rem; flex-shrink: 0; line-height: 1.4; }
+  .callout-text { font-size: 0.77rem; color: var(--muted); font-family: var(--mono); line-height: 1.6; }
+  .callout-text strong { color: var(--warn); }
+
+  /* Session info box */
+  .info-box {
+    background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.9rem 1rem;
+  }
+  .info-box-title {
+    font-size: 0.7rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.07em; color: var(--muted); font-family: var(--mono); margin-bottom: 0.5rem;
+  }
+  .code-block {
+    background: #0d0d12; border: 1px solid var(--border); border-radius: 6px;
+    padding: 0.6rem 0.85rem; font-family: var(--mono); font-size: 0.78rem;
+    color: var(--success); margin-top: 0.5rem;
+  }
+
+  .helptext { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); line-height: 1.5; }
+  .errorlist {
+    list-style: none; padding: 0.5rem 0.75rem;
+    background: rgba(255,85,85,.07); border: 1px solid rgba(255,85,85,.2); border-radius: 6px;
+  }
+  .errorlist li { font-size: 0.78rem; color: var(--fail); font-family: var(--mono); }
+
+  .actions { display: flex; gap: 0.75rem; padding-top: 1.25rem; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.62rem 1.25rem; border-radius: 8px; border: 1px solid transparent;
+    font-size: 0.83rem; font-weight: 700; font-family: var(--sans);
+    cursor: pointer; text-decoration: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--warn); color: #0a0a0f; }
+  .btn-primary:hover { filter: brightness(1.1); box-shadow: 0 4px 18px rgba(245,166,35,.3); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+</style>
+</head>
+<body>
+
+<a href="{% url 'instabot:dashboard' %}" class="back-link">
+  ← Back to Dashboard
+</a>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon">
+      <svg width="20" height="20" fill="none" stroke="#f5a623" stroke-width="1.8" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3"/>
+        <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>
+      </svg>
+    </div>
+    <div>
+      <div class="card-title">Bot Settings</div>
+      <div class="card-subtitle">Global configuration for InstaRelay</div>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <form method="post" style="display:contents">
+      {% csrf_token %}
+
+      <!-- Global toggle -->
+      <div class="section">
+        <div class="section-title">Global Control</div>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Bot enabled</div>
+            <div class="toggle-desc">Master switch — disabling stops all polling</div>
+          </div>
+          <label class="switch-wrap">
+            {{ form.bot_enabled }}
+            <span class="switch-track"></span>
+          </label>
+        </div>
+        {% if form.bot_enabled.errors %}<ul class="errorlist">{% for e in form.bot_enabled.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <!-- Poll interval -->
+      <div class="section">
+        <div class="section-title">Polling Schedule</div>
+        <div class="field">
+          <span class="field-label">Check Interval</span>
+          <div class="input-suffix-wrap">
+            {{ form.poll_interval_minutes }}
+            <span class="input-suffix">minutes</span>
+          </div>
+          {% if form.poll_interval_minutes.errors %}<ul class="errorlist">{% for e in form.poll_interval_minutes.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="callout">
+          <span class="callout-icon">⚠️</span>
+          <div class="callout-text">
+            <strong>Minimum recommended: 10 minutes.</strong> Polling too frequently
+            can trigger Instagram rate limits and temporarily block the scraper.
+            15–30 minutes is a safe default.
+          </div>
+        </div>
+      </div>
+
+      <!-- Instagram session -->
+      <div class="section">
+        <div class="section-title">Instagram Session</div>
+        <div class="field">
+          <span class="field-label">Session Username <span style="color:rgba(107,107,128,.6);text-transform:none;font-weight:400">(optional)</span></span>
+          {{ form.instaloader_session_user }}
+          {% if form.instaloader_session_user.errors %}<ul class="errorlist">{% for e in form.instaloader_session_user.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+        </div>
+        <div class="info-box">
+          <div class="info-box-title">Why add a session?</div>
+          <div class="helptext">
+            Logging in makes scraping more reliable and allows tracking private
+            accounts you follow. Generate a session file locally by running:
+          </div>
+          <div class="code-block">instaloader --login=your_username</div>
+          <div class="helptext" style="margin-top:.6rem">
+            Then upload the session file to your Railway volume and enter the
+            username above so InstaRelay knows which session file to load.
+          </div>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Save Settings</button>
+        <a href="{% url 'instabot:dashboard' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+</body>
+</html>

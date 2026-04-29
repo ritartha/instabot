@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>{{ title }} · InstaRelay</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0a0f; --surface: #111118; --surface2: #18181f;
+    --border: #2a2a35; --accent: #e1306c; --accent2: #5865f2;
+    --text: #e8e8f0; --muted: #6b6b80; --fail: #ff5555;
+    --mono: 'DM Mono', monospace; --sans: 'Syne', sans-serif;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg); color: var(--text); font-family: var(--sans);
+    min-height: 100vh; display: flex; flex-direction: column;
+    align-items: center; padding: 3rem 1rem;
+  }
+  body::before {
+    content: ''; position: fixed; inset: 0; pointer-events: none; z-index: 0; opacity: 0.4;
+    background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)' opacity='0.04'/%3E%3C/svg%3E");
+  }
+  .back-link {
+    position: relative; z-index: 1; align-self: flex-start;
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    color: var(--muted); text-decoration: none; font-size: 0.8rem;
+    font-weight: 600; letter-spacing: 0.03em; margin-bottom: 1.5rem; transition: color 0.15s;
+  }
+  .back-link:hover { color: var(--text); }
+  .card {
+    position: relative; z-index: 1; background: var(--surface);
+    border: 1px solid var(--border); border-radius: 14px;
+    width: 100%; max-width: 540px; overflow: hidden;
+    box-shadow: 0 20px 60px rgba(0,0,0,.4);
+  }
+  .card-header {
+    padding: 1.75rem; border-bottom: 1px solid var(--border);
+    display: flex; align-items: center; gap: 1rem;
+  }
+  .card-icon {
+    width: 40px; height: 40px; border-radius: 10px; flex-shrink: 0;
+    background: rgba(225,48,108,.1); border: 1px solid rgba(225,48,108,.2);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .card-title { font-size: 1.2rem; font-weight: 800; letter-spacing: -0.02em; }
+  .card-subtitle { font-size: 0.73rem; color: var(--muted); font-family: var(--mono); margin-top: 0.2rem; }
+  .card-body { padding: 1.75rem; display: flex; flex-direction: column; gap: 1.2rem; }
+
+  .field { display: flex; flex-direction: column; gap: 0.45rem; }
+  .field-label {
+    font-size: 0.71rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); font-family: var(--mono);
+  }
+  .field-optional { color: rgba(107,107,128,.6); font-weight: 400; text-transform: none; }
+
+  input[type=text], input[type=url], input[type=number] {
+    width: 100%; background: var(--surface2); border: 1px solid var(--border);
+    border-radius: 8px; padding: 0.7rem 1rem; color: var(--text);
+    font-family: var(--mono); font-size: 0.85rem; transition: border-color 0.15s, box-shadow 0.15s;
+  }
+  input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px rgba(225,48,108,.1); }
+
+  .toggle-row {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0.85rem 1rem; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+  }
+  .toggle-label { font-size: 0.88rem; font-weight: 600; }
+  .toggle-desc { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); margin-top: 0.1rem; }
+  /* hide default checkbox, show custom switch */
+  .switch-wrap { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+  .switch-wrap input { opacity: 0; width: 0; height: 0; position: absolute; }
+  .switch-track {
+    position: absolute; inset: 0; border-radius: 999px;
+    background: var(--border); cursor: pointer; transition: background 0.2s;
+  }
+  .switch-wrap input:checked + .switch-track { background: var(--accent); }
+  .switch-track::after {
+    content: ''; position: absolute; top: 3px; left: 3px;
+    width: 16px; height: 16px; border-radius: 50%;
+    background: #fff; transition: transform 0.2s;
+  }
+  .switch-wrap input:checked + .switch-track::after { transform: translateX(18px); }
+
+  .section-label {
+    font-size: 0.71rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.08em; color: var(--muted); font-family: var(--mono);
+  }
+  .channels-grid { display: flex; flex-direction: column; gap: 0.5rem; }
+  .channel-item {
+    display: flex; align-items: center; gap: 0.75rem;
+    padding: 0.7rem 1rem; background: var(--surface2);
+    border: 1px solid var(--border); border-radius: 8px;
+    cursor: pointer; transition: border-color 0.15s, background 0.15s;
+  }
+  .channel-item:hover { border-color: var(--accent2); background: rgba(88,101,242,.05); }
+  .channel-item input[type=checkbox] { width: 15px; height: 15px; accent-color: var(--accent2); cursor: pointer; }
+  .channel-item label { font-size: 0.85rem; font-weight: 600; cursor: pointer; font-family: var(--mono); }
+  .channel-item label::before { content: '#'; color: var(--muted); margin-right: 2px; }
+
+  .no-channels {
+    padding: 1.2rem; text-align: center;
+    background: var(--surface2); border: 1px dashed var(--border); border-radius: 8px;
+    font-size: 0.8rem; color: var(--muted); font-family: var(--mono);
+  }
+  .no-channels a { color: var(--accent2); text-decoration: none; }
+  .no-channels a:hover { text-decoration: underline; }
+
+  .helptext { font-size: 0.72rem; color: var(--muted); font-family: var(--mono); line-height: 1.5; }
+  .errorlist {
+    list-style: none; padding: 0.5rem 0.75rem;
+    background: rgba(255,85,85,.07); border: 1px solid rgba(255,85,85,.2); border-radius: 6px;
+  }
+  .errorlist li { font-size: 0.78rem; color: var(--fail); font-family: var(--mono); }
+
+  .divider { height: 1px; background: var(--border); }
+  .actions { display: flex; gap: 0.75rem; }
+  .btn {
+    display: inline-flex; align-items: center; gap: 0.4rem;
+    padding: 0.62rem 1.25rem; border-radius: 8px; border: 1px solid transparent;
+    font-size: 0.83rem; font-weight: 700; font-family: var(--sans);
+    cursor: pointer; text-decoration: none; transition: all 0.15s;
+  }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-primary:hover { filter: brightness(1.12); box-shadow: 0 4px 18px rgba(225,48,108,.3); }
+  .btn-ghost { background: transparent; color: var(--muted); border-color: var(--border); }
+  .btn-ghost:hover { color: var(--text); border-color: var(--muted); }
+</style>
+</head>
+<body>
+
+<a href="{% url 'instabot:dashboard' %}" class="back-link">
+  ← Back to Dashboard
+</a>
+
+<div class="card">
+  <div class="card-header">
+    <div class="card-icon">
+      <svg width="20" height="20" fill="none" stroke="#e1306c" stroke-width="1.8" viewBox="0 0 24 24">
+        <rect x="2" y="2" width="20" height="20" rx="5"/>
+        <circle cx="12" cy="12" r="4"/>
+        <circle cx="17.5" cy="6.5" r="1.2" fill="#e1306c" stroke="none"/>
+      </svg>
+    </div>
+    <div>
+      <div class="card-title">{{ title }}</div>
+      <div class="card-subtitle">Track an Instagram account's posts</div>
+    </div>
+  </div>
+
+  <div class="card-body">
+    <form method="post" style="display:contents">
+      {% csrf_token %}
+
+      <!-- Username -->
+      <div class="field">
+        <span class="field-label">Instagram Username</span>
+        {{ form.username }}
+        {% if form.username.help_text %}<div class="helptext">{{ form.username.help_text }}</div>{% endif %}
+        {% if form.username.errors %}<ul class="errorlist">{% for e in form.username.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <!-- Display Name -->
+      <div class="field">
+        <span class="field-label">Display Name <span class="field-optional">(optional)</span></span>
+        {{ form.display_name }}
+        {% if form.display_name.errors %}<ul class="errorlist">{% for e in form.display_name.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <!-- Enabled toggle -->
+      <div class="field">
+        <span class="field-label">Tracking Status</span>
+        <div class="toggle-row">
+          <div>
+            <div class="toggle-label">Enable this account</div>
+            <div class="toggle-desc">When off, new posts will not be relayed</div>
+          </div>
+          <label class="switch-wrap">
+            {{ form.is_enabled }}
+            <span class="switch-track"></span>
+          </label>
+        </div>
+      </div>
+
+      <div class="divider"></div>
+
+      <!-- Discord Channels -->
+      <div class="field">
+        <span class="section-label">Post new content to</span>
+        {% if form.discord_channels.field.queryset.exists %}
+          <div class="channels-grid">
+            {% for choice in form.discord_channels %}
+              <div class="channel-item">
+                {{ choice.tag }}
+                <label for="{{ choice.id_for_label }}">{{ choice.choice_label }}</label>
+              </div>
+            {% endfor %}
+          </div>
+        {% else %}
+          <div class="no-channels">
+            No Discord channels added yet —
+            <a href="{% url 'instabot:channel_add' %}">add one first →</a>
+          </div>
+        {% endif %}
+        {% if form.discord_channels.errors %}<ul class="errorlist">{% for e in form.discord_channels.errors %}<li>{{ e }}</li>{% endfor %}</ul>{% endif %}
+      </div>
+
+      <div class="divider"></div>
+
+      <div class="actions">
+        <button type="submit" class="btn btn-primary">Save Account</button>
+        <a href="{% url 'instabot:dashboard' %}" class="btn btn-ghost">Cancel</a>
+      </div>
+
+    </form>
+  </div>
+</div>
+
+</body>
+</html>
